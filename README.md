@@ -30,3 +30,4 @@ Structured, interview-grade Excel training curriculum with realistic 150–300+ 
 - `Excel_Mastery_Tests/Day_04_PivotTables_And_Dashboards/` — PivotTables, Calculated Fields, Slicers, Dashboards
 - `Excel_Mastery_Tests/EDP_Mock_Test_Maruti_Suzuki/` — Timed 25-min Dealership EDP practical simulation
 - `Excel_Mastery_Tests/generators/` — Python workbook generators
+

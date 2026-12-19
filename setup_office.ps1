@@ -1,4 +1,4 @@
-﻿Write-Host "=== Antigravity Excel Mastery — Office PC Setup ===" -ForegroundColor Cyan
+Write-Host "=== Antigravity Excel Mastery — Office PC Setup ===" -ForegroundColor Cyan
 
 if (-not (Test-Path ".\venv")) {
     Write-Host "Creating Python virtual environment..."
@@ -14,3 +14,4 @@ Write-Host "Verifying openpyxl..."
 
 Write-Host "`nSetup complete! Open this folder in Antigravity and tell it:" -ForegroundColor Green
 Write-Host '  "Read AGENTS.md and Excel_Mastery_Tests/PROGRESS_TRACKER.md and resume my training."' -ForegroundColor Yellow
+

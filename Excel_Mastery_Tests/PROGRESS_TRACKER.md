@@ -17,8 +17,8 @@
 | **Day 2 — Tab 2 (`02_Sales_Aggregation`)** | [Day_02_Test.xlsx](file:///d:/Projects/Antigravity%20Excel/Excel_Mastery_Tests/Day_02_Logic_Lookups_And_Tables/Day_02_Test.xlsx) | **PASS** | `tbl_sales` + Part A (`20/20`) + Part B (`5/5`) + Part C (`16/16`) — **100% exact** | 8m |
 | **Day 2 — Tab 3 (`03_Payroll_Commission`)** | [Day_02_Test.xlsx](file:///d:/Projects/Antigravity%20Excel/Excel_Mastery_Tests/Day_02_Logic_Lookups_And_Tables/Day_02_Test.xlsx) | **PASS** | `905 / 905` cells (**First-Attempt Pass!** `XLOOKUP -1`, `IF+AND`, `AVERAGEIF`) | 8m |
 | **Day 3 — Text, Validation, CF & 2D Lookups** | [Day_03_Test.xlsx](file:///d:/Projects/Antigravity%20Excel/Excel_Mastery_Tests/Day_03_Text_Validation_And_CF/Day_03_Test.xlsx) | **PASS** | Tab 1 `1,400/1,400`; Tab 2 `3/3` DV + `3/3` CF; Tab 3 `640/640` + `3/3` KPIs | 25m |
-| **Day 4 — PivotTables, Grouping & Dashboards** | [Day_04_Test.xlsx](file:///d:/Projects/Antigravity%20Excel/Excel_Mastery_Tests/Day_04_PivotTables_And_Dashboards/Day_04_Test.xlsx) | **Unlocked** | `280` transactions — PivotTables, Date Grouping, Calculated Field, `% of Total`, Slicers | 25m |
-| **Special Mock — Maruti EDP Practical** | [Maruti_EDP_Interview_Mock.xlsx](file:///d:/Projects/Antigravity%20Excel/Excel_Mastery_Tests/EDP_Mock_Test_Maruti_Suzuki/Maruti_EDP_Interview_Mock.xlsx) | **Attempt 1 (29m)** | Tab 1 `A:I` **2,700/2,700 exact** (`0` errors on dates/phones/text/prices!); `J:K` + CF + Tabs 2 & 3 incomplete | 25m |
+| **Day 4 — PivotTables, Grouping & Dashboards** | [Day_04_Test.xlsx](file:///d:/Projects/Antigravity%20Excel/Excel_Mastery_Tests/Day_04_PivotTables_And_Dashboards/Day_04_Test.xlsx) | **In Progress** | Task 1 (`Pivot_01_Regional` + `tbl_SalesData`) **PASS**; Task 2 (`Pivot_02_Monthly_YoY`) unlocked | 25m |
+| **Special Mock — Maruti EDP Practical** | [Maruti_EDP_Interview_Mock.xlsx](file:///d:/Projects/Antigravity%20Excel/Excel_Mastery_Tests/EDP_Mock_Test_Maruti_Suzuki/Maruti_EDP_Interview_Mock.xlsx) | **Tabs 2 & 3 PASS** | Tab 2 **PASS (`2,000/2,000`)**; Tab 3 **PASS (`46/46`)**; Tab 1 `A:I` `2,700/2,700` (`J:K` + CF pending) | 25m |
 
 ---
 

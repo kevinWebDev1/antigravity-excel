@@ -44,3 +44,4 @@ Whenever a new conversation starts (especially on a new PC after cloning this re
 - **Day 3 (`Day_03_Text_Validation_And_CF`):** Text Parsing, Data Validation, Formula Conditional Formatting, 2D Matrix Lookups
 - **Day 4 (`Day_04_PivotTables_And_Dashboards`):** PivotTables, Calculated Fields, Date Grouping, `% of Total`, YoY `% Difference`, Slicers, Dashboards
 - **Day 5+ (Upcoming):** Dynamic Arrays (`FILTER`, `SORT`, `UNIQUE`, `LET`), Power Query (ETL), Power Pivot (DAX), VBA/Office Scripts
+
