@@ -32,7 +32,9 @@ Maruti office work/
         └── Boss_Values_Only/         # Formula-free .xlsx exports (--values-only)
 ```
 
-**Hard safety invariant:** Original files in `ALL ETC\`, root folder, and `Master_Files\` are **never** mutated. Always copy to `Ready_To_Send\` first.
+**Hard safety invariants:**
+- Original files in `ALL ETC\`, root folder, and `Master_Files\` are **never** mutated. Always copy to `Ready_To_Send\` first.
+- **NEVER strip formulas from live dashboards or working files** (`SOURCE WISE` `ENQ REPORT SOURCE WISE & RM WIS` `COUNTIFS`, `ENQ` Table, ETC PivotTables). Only raw DMS-imported data rows use plain values (+ real Excel dates), and `--values-only` applies **exclusively** to the separate optional snapshot inside `Ready_To_Send\Boss_Values_Only\`.
 
 `dms_automation.py` resolves all paths relative to `Path(__file__).resolve().parent`, so it works identically from `C:\DMS_Automation\` (office) or `d:\Projects\Antigravity Excel\Maruti office work\DMS_Automation\` (home).
 
