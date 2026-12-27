@@ -34,6 +34,7 @@ SCRIPT_DIR = Path(__file__).resolve().parent
 OFFICE_ROOT = SCRIPT_DIR.parent
 DOWNLOADS_DIR = SCRIPT_DIR / "DMS_Downloads_Today"
 TOTAL_ENQ_SUBDIR = DOWNLOADS_DIR / "Total_Enq"
+NF90_SUBDIR = DOWNLOADS_DIR / "Not_Followed_90_Days"
 MASTER_DIR = SCRIPT_DIR / "Master_Files"
 OUTPUT_DIR = SCRIPT_DIR / "Ready_To_Send"
 BOSS_OUT_DIR = OUTPUT_DIR / "Boss_Values_Only"
@@ -48,49 +49,56 @@ LOCATION_INFO = {
     "NANAKGANJ-SAL": {
         "ap_rem_tab": "HARDOI",
         "monthly_tab": "HARDOI",
-        "etc_file": "1 HARDOI ETC DETAIL.xls",
+        "etc_file": "1 HARDOI ETC DETAIL.xlsx",
+        "etc_aliases": ["TEMPLATE_ETC_1_HARDOI.xlsx", "1 HARDOI ETC DETAIL.xls", "1 org HARDOI ETC DETAIL.xls"],
         "source_wise": True,
         "keywords": ["HARDOI", "HDI", "NANAKGANJ"],
     },
     "SHAHJAHANPUR ROAD-SAL": {
         "ap_rem_tab": "SHAHABAD",
         "monthly_tab": "SAHABAD",
-        "etc_file": "2 SHAHABAD  ETC DETAIL.xls",
+        "etc_file": "2 SHAHABAD ETC DETAIL.xlsx",
+        "etc_aliases": ["TEMPLATE_ETC_2_SHAHABAD.xlsx", "2 SHAHABAD  ETC DETAIL.xls", "2 SHAHABAD ETC DETAIL.xls", "2 SHAHABAD  ETC DETAIL.xlsx"],
         "source_wise": True,
         "keywords": ["SHAHABAD", "SAHABAD", "SHJ", "SHAHJAHANPUR"],
     },
     "SANDILA-SAL": {
         "ap_rem_tab": "SANDILA",
         "monthly_tab": "SANDILA",
-        "etc_file": "3 SANDILA ETC DETAIL.xls",
+        "etc_file": "3 SANDILA ETC DETAIL.xlsx",
+        "etc_aliases": ["TEMPLATE_ETC_3_SANDILA.xlsx", "3 SANDILA ETC DETAIL.xls"],
         "source_wise": True,
         "keywords": ["SANDILA", "SDL"],
     },
     "MADHOGANJ-SAL": {
         "ap_rem_tab": "MADHOGANJ",
         "monthly_tab": "MADHOGANJ",
-        "etc_file": "4 MADHOGANJ  ETC DETAIL.xlsx",
+        "etc_file": "4 MADHOGANJ ETC DETAIL.xlsx",
+        "etc_aliases": ["TEMPLATE_ETC_4_MADHOGANJ.xlsx", "4 MADHOGANJ  ETC DETAIL.xlsx", "4 MADHOGANJ ETC DETAIL.xls"],
         "source_wise": True,
         "keywords": ["MADHOGANJ", "MDG", "MADAOGANJ"],
     },
     "HARDOI-S(COM)": {
         "ap_rem_tab": "COMMERCIAL",
         "monthly_tab": None,
-        "etc_file": "5 COMMERCIAL  ETC DETAIL.xlsx",
+        "etc_file": "5 COMMERCIAL ETC DETAIL.xlsx",
+        "etc_aliases": ["TEMPLATE_ETC_5_COMMERCIAL.xlsx", "5 COMMERCIAL  ETC DETAIL.xlsx", "5 COMMERCIAL ETC DETAIL.xls"],
         "source_wise": False,  # Excluded from Source Wise Live & Monthly
         "keywords": ["COMMERCIAL", "COM"],
     },
     "SAWAIJPUR-T": {
         "ap_rem_tab": "SAWAYAJPUR",
         "monthly_tab": "SAWAIJPUR",
-        "etc_file": "6 SAWAIJPUR  ETC DETAIL.xls",
+        "etc_file": "6 SAWAIJPUR ETC DETAIL.xlsx",
+        "etc_aliases": ["TEMPLATE_ETC_6_SAWAIJPUR.xlsx", "6 SAWAIJPUR  ETC DETAIL.xls", "6 SAWAIJPUR ETC DETAIL.xls", "6 SAWAIJPUR  ETC DETAIL.xlsx"],
         "source_wise": True,
         "keywords": ["SAWAIJPUR", "SAWAYAJPUR", "SWP"],
     },
     "BILGRAM-T": {
         "ap_rem_tab": "BILGRAM",
         "monthly_tab": "BILGRAM",
-        "etc_file": "7 BILGRAM  ETC DETAIL.xls",
+        "etc_file": "7 BILGRAM ETC DETAIL.xlsx",
+        "etc_aliases": ["TEMPLATE_ETC_7_BILGRAM.xlsx", "7 BILGRAM  ETC DETAIL.xls", "7 BILGRAM ETC DETAIL.xls", "7 BILGRAM  ETC DETAIL.xlsx"],
         "source_wise": True,
         "keywords": ["BILGRAM", "BLG"],
     },
@@ -138,6 +146,52 @@ def parse_date(val):
 def is_date_header(col_name):
     cl = str(col_name or "").strip().lower()
     return ("date" in cl) or (cl.endswith(" dt")) or (" dt " in cl)
+
+
+def is_phone_header(col_name):
+    cl = str(col_name or "").strip().lower()
+    return any(k in cl for k in ("phone", "mobile", "contact no", "tel no"))
+
+
+def fix_phone_formats_com(wb, data_sheet_names):
+    """Fix phone columns accidentally formatted as Excel Dates -> plain integer format '0'."""
+    fixed = []
+    sheet_map = {ws.Name: ws for ws in wb.Sheets}
+    for sname in data_sheet_names:
+        if sname not in sheet_map:
+            continue
+        ws = sheet_map[sname]
+        last_row, last_col = find_sheet_last_bounds(ws, header_row=2)
+        if last_row < 3 or last_col < 1:
+            continue
+        hdrs = ws.Range(ws.Cells(2, 1), ws.Cells(2, last_col)).Value
+        if not hdrs:
+            continue
+        row_t = hdrs[0] if isinstance(hdrs[0], tuple) else hdrs
+        for idx, h in enumerate(row_t, start=1):
+            if is_phone_header(h):
+                rng = ws.Range(ws.Cells(3, idx), ws.Cells(last_row, idx))
+                rng.NumberFormat = "0"
+                fixed.append(f"{sname}!col{idx}")
+    return fixed
+
+
+def find_latest_monthly_template():
+    """Find TEMPLATE_SOURCE_WISE_MONTHLY.xlsx first, else latest SOURCE WISE THIS MONTH ENQ *.xlsx."""
+    primary = MASTER_DIR / "TEMPLATE_SOURCE_WISE_MONTHLY.xlsx"
+    if primary.exists():
+        return primary
+    candidates = []
+    for folder in (MASTER_DIR, OFFICE_ROOT):
+        if not folder.exists():
+            continue
+        for p in folder.glob("SOURCE WISE THIS MONTH ENQ *.xlsx"):
+            if not p.name.startswith("~$"):
+                candidates.append(p)
+    if not candidates:
+        return None
+    candidates.sort(key=lambda p: p.stat().st_mtime, reverse=True)
+    return candidates[0]
 
 
 def is_noassign(tl_value):
@@ -227,6 +281,17 @@ def classify_downloads():
                 result["total_enq"][loc] = (p, headers, rows)
                 print(f"[TOTAL ENQ (subfolder)] {p.name} -> {len(rows)} rows | Loc: {loc}")
 
+    # 1b. Explicit Not_Followed_90_Days subfolder (name CSVs by branch: HARDOI, SHAHABAD, etc.)
+    for p in list_unique_csvs(NF90_SUBDIR):
+        headers, rows = read_csv_file(p)
+        hset = {h.upper() for h in headers}
+        if "DELAY DAYS" in hset:
+            loc = detect_location_from_filename(p.name) or "UNKNOWN"
+            result["not_followed_90"][loc] = (p, headers, rows)
+            print(f"[90-DAY (subfolder)]    {p.name} -> {len(rows)} rows | Matched Loc: {loc}")
+        else:
+            print(f"  !! Skipped non-90-day file inside Not_Followed_90_Days: {p.name}")
+
     # 2. Main DMS_Downloads_Today folder
     enq_candidates = {}  # loc -> list of (path, headers, rows)
     for p in list_unique_csvs(DOWNLOADS_DIR):
@@ -286,6 +351,143 @@ def classify_downloads():
     return result
 
 
+OLD_NF90_TAB = "ENQ NOT FOLLOW UP LAST 50 DAYS"
+NEW_NF90_TAB = "ENQ NOT FOLLOW UP LAST 90 DAYS"
+
+
+def resolve_etc_template(info, fallback_dir=None):
+    """Prefer TEMPLATE_ETC_* in Master_Files, then primary name / fallback aliases."""
+    aliases = list(info.get("etc_aliases", []))
+    tpl_first = [a for a in aliases if a.startswith("TEMPLATE_")]
+    rest = [info["etc_file"]] + [a for a in aliases if not a.startswith("TEMPLATE_")]
+    for name in tpl_first + rest:
+        p = resolve_template(name, fallback_dir)
+        if p:
+            return p
+    return None
+
+
+def rename_legacy_50_to_90_tab(wb):
+    """Rename 'ENQ NOT FOLLOW UP LAST 50 DAYS' -> '90 DAYS' and update SUMMARY hyperlinks."""
+    sheet_names = [ws.Name for ws in wb.Sheets]
+    renamed = False
+    if OLD_NF90_TAB in sheet_names and NEW_NF90_TAB not in sheet_names:
+        wb.Sheets(OLD_NF90_TAB).Name = NEW_NF90_TAB
+        renamed = True
+
+    # Ensure SUMMARY hyperlink points to the 90 DAYS tab (prevents broken click links)
+    if "SUMMARY" in [ws.Name for ws in wb.Sheets]:
+        ws_sum = wb.Sheets("SUMMARY")
+        for hl in ws_sum.Hyperlinks:
+            sub = str(hl.SubAddress or "")
+            if OLD_NF90_TAB.lower() in sub.lower():
+                hl.SubAddress = re.sub(
+                    re.escape(OLD_NF90_TAB), NEW_NF90_TAB, sub, flags=re.IGNORECASE
+                )
+    return renamed
+
+
+def remove_scratch_sheets(wb):
+    """Remove leftover empty scratch tabs like Sheet1/Sheet2/Sheet3."""
+    removed = []
+    for attempt in range(5):
+        try:
+            sheets = list(wb.Sheets)
+            break
+        except Exception:
+            time.sleep(0.4)
+    else:
+        return removed
+    for ws in sheets:
+        if re.fullmatch(r"Sheet\d+", ws.Name.strip(), flags=re.IGNORECASE):
+            if wb.Sheets.Count > 1:
+                removed.append(ws.Name)
+                ws.Delete()
+    return removed
+
+
+def sort_enq_sheet(ws_enq, last_row, last_col):
+    """Sort ENQ tab by Dealer Location (A) -> Enquiry Date (C) -> Enquiry No. (B)."""
+    if last_row < 3 or last_col < 3:
+        return
+    sort_rng = ws_enq.Range(ws_enq.Cells(2, 1), ws_enq.Cells(last_row, last_col))
+    sort_obj = ws_enq.Sort
+    sort_obj.SortFields.Clear()
+    sort_obj.SortFields.Add(Key=ws_enq.Range(ws_enq.Cells(3, 1), ws_enq.Cells(last_row, 1)), Order=1)
+    sort_obj.SortFields.Add(Key=ws_enq.Range(ws_enq.Cells(3, 3), ws_enq.Cells(last_row, 3)), Order=1)
+    sort_obj.SortFields.Add(Key=ws_enq.Range(ws_enq.Cells(3, 2), ws_enq.Cells(last_row, 2)), Order=1)
+    sort_obj.SetRange(sort_rng)
+    sort_obj.Header = 1  # xlYes
+    sort_obj.Apply()
+
+
+def ensure_rb_enq_formula(ws_enq):
+    """Ensure R B ENQ counter in G1 points to Buyer Type (col Y), not Test Drive Date (col AH)."""
+    ws_enq.Cells(1, 6).Value = "R B ENQ :"
+    ws_enq.Cells(1, 7).Formula = '=COUNTIF(Y:Y,"Replacement Buyer")'
+
+
+def autofit_and_freeze_com(excel, wb, data_sheet_names, freeze_cell="A3", max_width=40):
+    """Auto-fit columns across ALL data rows (min 12, max 40), freeze A3, and reset scroll to A1."""
+    sheet_map = {ws.Name: ws for ws in wb.Sheets}
+    for sname in data_sheet_names:
+        if sname not in sheet_map:
+            continue
+        ws = sheet_map[sname]
+        last_row, last_col = find_sheet_last_bounds(ws, header_row=2)
+        if last_col >= 1:
+            end_r = max(last_row, 2)
+            col_rng = ws.Range(ws.Cells(2, 1), ws.Cells(end_r, last_col))
+            col_rng.Columns.AutoFit()
+            for c in range(1, last_col + 1):
+                col = ws.Columns(c)
+                if col.ColumnWidth > max_width:
+                    col.ColumnWidth = max_width
+                elif col.ColumnWidth < 12:
+                    col.ColumnWidth = 12
+        try:
+            ws.Activate()
+            excel.ActiveWindow.FreezePanes = False
+            ws.Range(freeze_cell).Select()
+            excel.ActiveWindow.FreezePanes = True
+            excel.ActiveWindow.ScrollColumn = 1
+            excel.ActiveWindow.ScrollRow = 1
+        except Exception:
+            pass
+    for home_tab in ("SUMMARY", "ENQ REPORT SOURCE WISE & RM WIS"):
+        if home_tab in sheet_map:
+            try:
+                sheet_map[home_tab].Activate()
+                sheet_map[home_tab].Range("A1").Select()
+                excel.ActiveWindow.ScrollColumn = 1
+                excel.ActiveWindow.ScrollRow = 1
+            except Exception:
+                pass
+            break
+
+
+def autofit_and_freeze_openpyxl(ws, header_row=2, freeze_cell="A3", max_width=40):
+    """Auto-fit columns (capped) and freeze Row 2 headers in Action Plan / Remarks."""
+    ws.freeze_panes = freeze_cell
+    for col_cells in ws.iter_cols(min_row=header_row, max_row=min(ws.max_row, 200)):
+        if not col_cells:
+            continue
+        col_letter = col_cells[0].column_letter
+        best = 10
+        for cell in col_cells:
+            if cell.value is not None:
+                best = max(best, len(str(cell.value)) + 2)
+        ws.column_dimensions[col_letter].width = min(best, max_width)
+
+
+def get_nf90_sheet(wb):
+    """Return the 90-day Not Followed Up sheet (works for both new 90 and legacy 50 names)."""
+    names = [ws.Name for ws in wb.Sheets]
+    if NEW_NF90_TAB in names:
+        return wb.Sheets(NEW_NF90_TAB)
+    return wb.Sheets(OLD_NF90_TAB)
+
+
 def resolve_template(filename, fallback_dir=None):
     """Find a template workbook in Master_Files first, then fallback_dir."""
     p = MASTER_DIR / filename
@@ -323,6 +525,7 @@ def write_rows_openpyxl(ws, headers, rows, start_row=3):
             cell.value = val
             if c_idx in date_cols and hasattr(val, "year"):
                 cell.number_format = "dd-mmm-yy"
+    autofit_and_freeze_openpyxl(ws, header_row=2, freeze_cell="A3", max_width=40)
 
 
 def process_action_plan_and_remarks(data):
@@ -453,6 +656,8 @@ def fix_and_refresh_all_pivots(wb):
                 pass
 
             src_sheet_name = extract_sheet_from_sourcedata(old_src)
+            if src_sheet_name and src_sheet_name.lower() == OLD_NF90_TAB.lower() and NEW_NF90_TAB.lower() in sheet_names_lower:
+                src_sheet_name = NEW_NF90_TAB
             if not src_sheet_name or src_sheet_name.lower() not in sheet_names_lower:
                 report.append((pt_name, "?", "skipped (unknown source)", None))
                 continue
@@ -519,18 +724,32 @@ def write_rows_com(ws, headers, rows, start_row=3):
     rng.Value = matrix
     for c_idx in date_cols:
         ws.Range(ws.Cells(start_row, c_idx + 1), ws.Cells(end_row, c_idx + 1)).NumberFormat = "dd-mmm-yy"
+    for c_idx, h in enumerate(headers):
+        if is_phone_header(h):
+            ws.Range(ws.Cells(start_row, c_idx + 1), ws.Cells(end_row, c_idx + 1)).NumberFormat = "0"
 
 
 def process_etc_workbook(excel, src_path, out_path, open_enq_tuple=None, nf90_tuple=None):
-    """Copy src_path -> out_path, optionally update CSV data, fix all PivotTables & save."""
+    """Copy src_path -> temp copy, clean tabs/rename 50->90, update CSVs, fix PivotTables, autofit/freeze, save as clean .xlsx."""
+    out_path = Path(out_path).with_suffix(".xlsx")
     out_path.parent.mkdir(parents=True, exist_ok=True)
-    shutil.copyfile(src_path, out_path)
+    tmp_path = out_path.parent / ("_tmp_" + Path(src_path).name)
+    shutil.copyfile(src_path, tmp_path)
 
     today = datetime.now().date()
     yesterday = today - timedelta(days=1)
 
-    wb = excel.Workbooks.Open(os.path.abspath(str(out_path)))
+    wb = excel.Workbooks.Open(os.path.abspath(str(tmp_path)))
     try:
+        # 1. Remove leftover Sheet1/Sheet2/Sheet3 scratch tabs
+        removed_tabs = remove_scratch_sheets(wb)
+        if removed_tabs:
+            print(f"    Removed scratch tabs: {removed_tabs}")
+
+        # 2. Rename legacy 50 DAYS tab -> 90 DAYS & update SUMMARY hyperlink
+        if rename_legacy_50_to_90_tab(wb):
+            print(f"    Renamed tab '{OLD_NF90_TAB}' -> '{NEW_NF90_TAB}' + updated SUMMARY link")
+
         ws_sum = wb.Sheets("SUMMARY")
         if open_enq_tuple is not None or nf90_tuple is not None:
             excel_epoch = datetime(1899, 12, 30).date()
@@ -568,7 +787,7 @@ def process_etc_workbook(excel, src_path, out_path, open_enq_tuple=None, nf90_tu
                 else:
                     eq0.append(r)
 
-            write_rows_com(wb.Sheets("ENQ NOT FOLLOW UP LAST 50 DAYS"), headers, gt0, start_row=3)
+            write_rows_com(get_nf90_sheet(wb), headers, gt0, start_row=3)
             write_rows_com(wb.Sheets("ENQ NOT FOLLOWED UP TODAY"), headers, eq0, start_row=3)
             print(f"    Updated 90-day (>0: {len(gt0)} rows, ==0: {len(eq0)} rows)")
 
@@ -577,14 +796,31 @@ def process_etc_workbook(excel, src_path, out_path, open_enq_tuple=None, nf90_tu
             gt_str = f" | Grand Total={int(gt)}" if isinstance(gt, (int, float)) else ""
             print(f"    {pt_name} [{sname}]: {status}{gt_str}")
 
-        wb.Save()
-        wb.Close(SaveChanges=True)
+        # 3. Fix accidental Date format on phone columns, then auto-fit + freeze Row 2 headers
+        data_tabs = ["ALL OPEN ENQ", "ENQ ON TODAY", NEW_NF90_TAB, "ENQ NOT FOLLOWED UP TODAY", "TEST DRIVE", "CLOSE ETC"]
+        fixed_phones = fix_phone_formats_com(wb, data_tabs)
+        if fixed_phones:
+            print(f"    Fixed phone number format ('0'): {', '.join(fixed_phones)}")
+        autofit_and_freeze_com(excel, wb, data_tabs, freeze_cell="A3", max_width=40)
+
+        # 4. Save cleanly as modern .xlsx (removes Compatibility Mode)
+        if out_path.exists():
+            out_path.unlink()
+        wb.SaveAs(os.path.abspath(str(out_path)), FileFormat=XL_OPEN_XML_WORKBOOK)
+        wb.Close(SaveChanges=False)
+        time.sleep(0.3)
     except Exception:
         try:
             wb.Close(SaveChanges=False)
         except Exception:
             pass
         raise
+    finally:
+        if tmp_path.exists():
+            try:
+                tmp_path.unlink()
+            except Exception:
+                pass
 
 
 def filter_out_noassign(headers, rows):
@@ -655,6 +891,13 @@ def clean_source_wise_existing_and_refresh(excel, src_path, out_path, is_monthly
                 except Exception as e:
                     print(f"    Note: Could not resize Table 'ENQ': {e}")
 
+            if is_monthly and last_row >= 3:
+                sort_enq_sheet(ws_enq, last_row, last_col)
+                print(f"    Sorted 'ENQ' by Dealer Location -> Enquiry Date -> Enquiry No.")
+
+        ensure_rb_enq_formula(ws_enq)
+        autofit_and_freeze_com(excel, wb, ["ENQ"], freeze_cell="A3", max_width=40)
+
         # Refresh all PivotTables in workbook
         for ws in wb.Sheets:
             for i in range(1, ws.PivotTables().Count + 1):
@@ -698,7 +941,9 @@ def update_source_wise_from_csvs(excel, data):
         live_removed += rem
 
     if live_rows and live_headers:
-        tpl_live = resolve_template("SOURCE WISE LIVE ENQUIRY.xlsx", OFFICE_ROOT)
+        tpl_live = resolve_template("TEMPLATE_SOURCE_WISE_LIVE.xlsx") or resolve_template(
+            "SOURCE WISE LIVE ENQUIRY.xlsx", OFFICE_ROOT
+        )
         if tpl_live:
             out_live = OUTPUT_DIR / "SOURCE WISE LIVE ENQUIRY.xlsx"
             shutil.copyfile(tpl_live, out_live)
@@ -746,91 +991,117 @@ def update_source_wise_from_csvs(excel, data):
                 wb.Close(SaveChanges=False)
                 raise
 
-    # --- THIS MONTH ENQ (from total_enq CSVs, excluding HARDOI-S(COM) & NOASSIGN from ENQ) ---
+    # --- THIS MONTH ENQ — Option A: single sorted ENQ tab that ACCUMULATES all month ---
     if data["total_enq"]:
         mon_tag = datetime.now().strftime("%b %y").upper()
         mon_name = f"SOURCE WISE THIS MONTH ENQ {mon_tag}.xlsx"
-        tpl_mon = resolve_template(mon_name, OFFICE_ROOT)
-        if tpl_mon:
-            out_mon = OUTPUT_DIR / mon_name
-            shutil.copyfile(tpl_mon, out_mon)
+        out_mon = OUTPUT_DIR / mon_name
+
+        # Prefer active month's file in Ready_To_Send so each day accumulates (doesn't wipe yesterday!)
+        rolled_over = False
+        if out_mon.exists():
+            src_mon = out_mon
+            print(f"[MONTHLY ACCUMULATE] Continuing active file: {out_mon.name}")
+        else:
+            src_mon = resolve_template(mon_name, OFFICE_ROOT) or find_latest_monthly_template()
+            if src_mon:
+                rolled_over = True
+                shutil.copyfile(src_mon, out_mon)
+                print(f"[MONTHLY START] Created '{mon_name}' from '{src_mon.name}'")
+
+        if src_mon:
             wb = excel.Workbooks.Open(os.path.abspath(str(out_mon)))
             try:
-                # 1. Append yesterday's rows (deduped by Enquiry No.) into each location tab
+                ws_enq = wb.Sheets("ENQ")
+                last_e_r, last_e_c = find_sheet_last_bounds(ws_enq, header_row=2)
+
+                # If starting from a template, clear rows ONLY when its data is from a previous month
+                if rolled_over and last_e_r >= 3:
+                    sample_dt = parse_date(ws_enq.Cells(3, 3).Value)
+                    if sample_dt is not None and not (sample_dt.year == today.year and sample_dt.month == today.month):
+                        ws_enq.Range(ws_enq.Cells(3, 1), ws_enq.Cells(last_e_r, last_e_c)).ClearContents()
+                        last_e_r = 2
+                        print(f"    [NEW MONTH ROLLOVER] Cleared previous month rows inside '{mon_name}' (formulas & PivotTables kept)")
+
+                # Build existing (Dealer Location, Enquiry No.) set for exact dedup
+                existing_keys = set()
+                if last_e_r >= 3:
+                    keys_vals = ws_enq.Range(ws_enq.Cells(3, 1), ws_enq.Cells(last_e_r, 2)).Value
+                    if keys_vals:
+                        if not isinstance(keys_vals[0], tuple):
+                            keys_vals = (keys_vals,)
+                        for loc_v, enq_v in keys_vals:
+                            if loc_v and enq_v:
+                                existing_keys.add((str(loc_v).strip().upper(), str(enq_v).strip().upper()))
+
+                # Collect new current-month rows (< today) excluding HARDOI-S(COM) & NOASSIGN
+                to_append = []
+                append_headers = None
+                total_noassign = 0
                 for loc, (_p, headers, rows) in data["total_enq"].items():
                     info = LOCATION_INFO.get(loc)
-                    if not info or not info["source_wise"] or not info["monthly_tab"]:
+                    if not info or not info["source_wise"]:
                         continue
-                    tab = info["monthly_tab"]
-                    if tab not in [s.Name for s in wb.Sheets]:
-                        continue
-                    ws_loc = wb.Sheets(tab)
-                    lr, _lc = find_sheet_last_bounds(ws_loc, header_row=1)
+                    append_headers = headers
                     enq_idx = find_col(headers, "Enquiry No.")
                     dt_idx = find_col(headers, "Enquiry Date")
-                    existing_enqs = set()
-                    if lr >= 2:
-                        col_b = ws_loc.Range(ws_loc.Cells(2, 2), ws_loc.Cells(lr, 2)).Value
-                        if col_b:
-                            if not isinstance(col_b[0], tuple):
-                                col_b = (col_b,)
-                            for item in col_b:
-                                if item[0]:
-                                    existing_enqs.add(str(item[0]).strip())
-                    to_append = [
-                        r for r in rows
-                        if enq_idx is not None
-                        and r[enq_idx].strip() not in existing_enqs
-                        and dt_idx is not None
-                        and (parse_date(r[dt_idx]) or today) == yesterday
-                    ]
-                    if to_append:
-                        write_rows_com(ws_loc, headers, to_append, start_row=lr + 1)
-                    print(f"    Monthly tab '{tab}': +{len(to_append)} new rows for {yesterday}")
+                    kept, rem = filter_out_noassign(headers, rows)
+                    total_noassign += rem
+                    loc_added = 0
+                    for r in kept:
+                        d = parse_date(r[dt_idx]) if dt_idx is not None else None
+                        enq_no = r[enq_idx].strip().upper() if enq_idx is not None else ""
+                        key = (loc, enq_no)
+                        if (
+                            d is not None
+                            and d.year == today.year
+                            and d.month == today.month
+                            and d < today
+                            and key not in existing_keys
+                        ):
+                            existing_keys.add(key)
+                            to_append.append(r)
+                            loc_added += 1
+                    print(f"    Monthly ENQ [{loc}]: +{loc_added} new rows (removed {rem} NOASSIGN)")
 
-                # 2. Rebuild combined 'ENQ' tab from all 6 location tabs, removing NOASSIGN
-                ws_enq = wb.Sheets("ENQ")
-                all_headers = None
-                combined_enq = []
-                total_noassign = 0
-                for loc, info in LOCATION_INFO.items():
-                    if not info["source_wise"] or not info["monthly_tab"]:
-                        continue
-                    tab = info["monthly_tab"]
-                    if tab not in [s.Name for s in wb.Sheets]:
-                        continue
-                    ws_loc = wb.Sheets(tab)
-                    lr, lc = find_sheet_last_bounds(ws_loc, header_row=1)
-                    if lr < 2 or lc < 1:
-                        continue
-                    if all_headers is None:
-                        hdr_vals = ws_loc.Range(ws_loc.Cells(1, 1), ws_loc.Cells(1, lc)).Value[0]
-                        all_headers = [str(h or "").strip() for h in hdr_vals]
-                    tl_i = find_col(all_headers, "Team Lead Name")
-                    vals = ws_loc.Range(ws_loc.Cells(2, 1), ws_loc.Cells(lr, len(all_headers))).Value
-                    if not vals:
-                        continue
-                    if not isinstance(vals[0], tuple):
-                        vals = (vals,)
-                    for r in vals:
-                        tl_v = r[tl_i] if tl_i is not None else ""
-                        if is_noassign(tl_v):
-                            total_noassign += 1
-                        else:
-                            combined_enq.append(list(r))
+                if to_append and append_headers:
+                    # Append WITHOUT clearing previous days!
+                    date_cols = {i for i, h in enumerate(append_headers) if is_date_header(h)}
+                    excel_epoch = datetime(1899, 12, 30).date()
+                    matrix = []
+                    for r in to_append:
+                        out_r = []
+                        for c_idx, val in enumerate(r):
+                            s = str(val).strip() if val is not None else ""
+                            if s == "":
+                                out_r.append(None)
+                            elif c_idx in date_cols:
+                                d = parse_date(s)
+                                out_r.append((d - excel_epoch).days if d is not None else val)
+                            else:
+                                out_r.append(val)
+                        matrix.append(out_r)
+                    start_app = last_e_r + 1
+                    end_app = start_app + len(matrix) - 1
+                    ws_enq.Range(ws_enq.Cells(start_app, 1), ws_enq.Cells(end_app, len(append_headers))).Value = matrix
+                    for c_idx in date_cols:
+                        ws_enq.Range(ws_enq.Cells(start_app, c_idx + 1), ws_enq.Cells(end_app, c_idx + 1)).NumberFormat = "dd-mmm-yy"
+                    last_e_r = end_app
+                    last_e_c = max(last_e_c, len(append_headers))
 
-                if all_headers:
-                    last_e_r, last_e_c = find_sheet_last_bounds(ws_enq, header_row=2)
-                    if last_e_r >= 3:
-                        ws_enq.Range(ws_enq.Cells(3, 1), ws_enq.Cells(last_e_r, max(last_e_c, len(all_headers)))).ClearContents()
-                    if combined_enq:
-                        ws_enq.Range(ws_enq.Cells(3, 1), ws_enq.Cells(2 + len(combined_enq), len(all_headers))).Value = combined_enq
+                # Sort ENQ visually by Dealer Location -> Enquiry Date -> Enquiry No.
+                if last_e_r >= 3:
+                    sort_enq_sheet(ws_enq, last_e_r, last_e_c)
                     try:
                         ws_enq.ListObjects("ENQ").Resize(
-                            ws_enq.Range(ws_enq.Cells(2, 1), ws_enq.Cells(2 + len(combined_enq), len(all_headers)))
+                            ws_enq.Range(ws_enq.Cells(2, 1), ws_enq.Cells(last_e_r, last_e_c))
                         )
                     except Exception:
                         pass
+
+                ensure_rb_enq_formula(ws_enq)
+                autofit_and_freeze_com(excel, wb, ["ENQ"], freeze_cell="A3", max_width=40)
+
                 for ws in wb.Sheets:
                     for i in range(1, ws.PivotTables().Count + 1):
                         try:
@@ -840,7 +1111,7 @@ def update_source_wise_from_csvs(excel, data):
                 wb.Application.CalculateFull()
                 wb.Save()
                 wb.Close(SaveChanges=True)
-                print(f"SAVED MONTHLY: {out_mon} ({len(combined_enq)} rows in ENQ; removed {total_noassign} NOASSIGN)")
+                print(f"SAVED MONTHLY: {out_mon} ({max(last_e_r - 2, 0)} total rows in ENQ; +{len(to_append)} new; sorted by Location -> Date -> Enq No.; removed {total_noassign} NOASSIGN)")
             except Exception:
                 wb.Close(SaveChanges=False)
                 raise
@@ -857,6 +1128,7 @@ def export_values_only(excel, workbook_path):
     try:
         wb.SaveAs(os.path.abspath(str(out_path)), FileFormat=XL_OPEN_XML_WORKBOOK)
         wb.Close(SaveChanges=False)
+        time.sleep(0.3)
     except Exception:
         wb.Close(SaveChanges=False)
         raise
@@ -900,7 +1172,7 @@ def main():
             all_etc_dir = OFFICE_ROOT / "ALL ETC"
             for loc_code, info in LOCATION_INFO.items():
                 fname = info["etc_file"]
-                src = resolve_template(fname, all_etc_dir)
+                src = resolve_etc_template(info, all_etc_dir)
                 if not src:
                     print(f"!! Missing ETC file: {fname}")
                     continue
@@ -910,12 +1182,18 @@ def main():
                 generated_files.append(out_p)
 
             print("\n[SOURCE WISE CHECK & CLEAN]")
-            for fname in ("SOURCE WISE LIVE ENQUIRY.xlsx", "SOURCE WISE THIS MONTH ENQ DEC 26.xlsx"):
-                src = resolve_template(fname, OFFICE_ROOT)
+            mon_tag = datetime.now().strftime("%b %y").upper()
+            mon_out = f"SOURCE WISE THIS MONTH ENQ {mon_tag}.xlsx"
+            sw_pairs = [
+                ("TEMPLATE_SOURCE_WISE_LIVE.xlsx", "SOURCE WISE LIVE ENQUIRY.xlsx"),
+                ("TEMPLATE_SOURCE_WISE_MONTHLY.xlsx", mon_out),
+            ]
+            for tpl_name, out_name in sw_pairs:
+                src = resolve_template(tpl_name) or resolve_template(out_name, OFFICE_ROOT)
                 if src:
-                    out_p = OUTPUT_DIR / fname
-                    print(f"\n  -> {fname}")
-                    clean_source_wise_existing_and_refresh(excel, src, out_p, is_monthly=("MONTH" in fname))
+                    out_p = OUTPUT_DIR / out_name
+                    print(f"\n  -> {out_name} (from {src.name})")
+                    clean_source_wise_existing_and_refresh(excel, src, out_p, is_monthly=("MONTH" in out_name))
                     generated_files.append(out_p)
 
             if args.values_only:
@@ -962,7 +1240,7 @@ def main():
                         print("     Tip: Type the location name (e.g. HARDOI, SHAHABAD) in DMS 'File Name' box when exporting 90-day CSVs.")
                 if open_t is None and nf_t is None:
                     continue
-                src = resolve_template(info["etc_file"], all_etc_dir)
+                src = resolve_etc_template(info, all_etc_dir)
                 if not src:
                     print(f"!! Missing ETC template: {info['etc_file']}")
                     continue

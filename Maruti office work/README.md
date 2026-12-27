@@ -15,14 +15,19 @@ Maruti office work\
 └── DMS_Automation\
     ├── dms_automation.py             ← Main script (does all the work)
     ├── Run_DMS_Automation.bat        ← Double-click this to run!
-    ├── DMS_Downloads_Today\          ← Drop today's downloaded DMS CSVs here
-    │   └── Total_Enq\                ← Drop daily "All Status" CSVs here (for Monthly file)
-    ├── Master_Files\                 ← Permanent templates (keep safe, don't delete)
+    ├── DMS_Downloads_Today\          ← Drop Open Inquiry, Action Plan & Remarks CSVs here
+    │   ├── Total_Enq\                ← Drop daily "All Status" CSVs here (for Monthly file)
+    │   └── Not_Followed_90_Days\     ← Drop 90-day CSVs here (named HARDOI, SHAHABAD, etc.)
+    ├── Master_Files\                 ← All 11 permanent templates (keep safe, don't delete)
     │   ├── TEMPLATE_ACTION_PLAN.xlsx
-    │   └── TEMPLATE_REMARKS.xlsx
+    │   ├── TEMPLATE_REMARKS.xlsx
+    │   ├── TEMPLATE_ETC_1_HARDOI.xlsx … TEMPLATE_ETC_7_BILGRAM.xlsx
+    │   ├── TEMPLATE_SOURCE_WISE_LIVE.xlsx
+    │   └── TEMPLATE_SOURCE_WISE_MONTHLY.xlsx
     └── Ready_To_Send\                ← Fresh updated output files appear here!
         ├── ALL ETC\                  ← Updated 7 ETC reports
         └── Boss_Values_Only\         ← Formula-free copies for Excel 2010 (option 3)
+└── _Archive\                         ← Old step1–step4 scripts & clutter (safe backup)
 ```
 
 > **Important:** Your `Master_Files\` templates and original files are **never modified**. Every updated report is saved inside `DMS_Automation\Ready_To_Send\`.
@@ -36,6 +41,7 @@ Maruti office work\
 2. Delete yesterday's CSV files from:
    - `DMS_Automation\DMS_Downloads_Today\`
    - `DMS_Automation\DMS_Downloads_Today\Total_Enq\`
+   - `DMS_Automation\DMS_Downloads_Today\Not_Followed_90_Days\`
 
 ### Step 2: Download Today's CSVs from DMS
 For each location (**Hardoi, Shahabad, Sandila, Madhoganj, Hardoi Commercial, Sawaijpur, Bilgram**):
@@ -44,7 +50,7 @@ For each location (**Hardoi, Shahabad, Sandila, Madhoganj, Hardoi Commercial, Sa
 | :--- | :--- | :--- |
 | **Pre-sales → Reports → Open Inquiry Analysis** | Followup Status: `All Open Inquiry (With Order Status)`, Format: `EXCEL` | `DMS_Downloads_Today\` |
 | **Pre-sales → Reports → Open Inquiry Analysis** *(6 locations, skip Commercial)* | Followup Status: `All Status`, Yesterday's date (`From` & `To`), Format: `EXCEL` | `DMS_Downloads_Today\Total_Enq\` |
-| **Pre-sales → Reports → Enquiry Not Followed Up** | Number Of Days: `90`, Format: `EXCEL`, **Type location name in `File Name` box!** *(e.g. `HARDOI`, `SHAHABAD`, `SANDILA`, `MADHOGANJ`, `COMMERCIAL`, `SAWAIJPUR`, `BILGRAM`)* | `DMS_Downloads_Today\` |
+| **Pre-sales → Reports → Enquiry Not Followed Up** | Number Of Days: `90`, Format: `EXCEL`, **Type location name in `File Name` box!** *(e.g. `HARDOI`, `SHAHABAD`, `SANDILA`, `MADHOGANJ`, `COMMERCIAL`, `SAWAIJPUR`, `BILGRAM`)* | `DMS_Downloads_Today\Not_Followed_90_Days\` |
 | **Pre-sales → Reports → Action Planned Schedule** | Date: **Today**, Report Type: `Action Plan`, Format: `EXCEL` | `DMS_Downloads_Today\` |
 | **Pre-sales → Reports → Action Planned Schedule** | Date: **Yesterday**, Report Type: `Action Taken`, Format: `EXCEL` | `DMS_Downloads_Today\` |
 
@@ -77,7 +83,7 @@ Always open the files inside **`DMS_Automation\Ready_To_Send\`** (not the old or
    - Click inside column `C` (`Enquiry Date`) on `ENQ ON TODAY` — every date should be **yesterday's date only**.
    - Its count should match the `ENQ ON PREVIOUS DMS` PivotTable Grand Total on `SUMMARY`.
 4. **Check 90-day split:**
-   - On `ENQ NOT FOLLOW UP LAST 50 DAYS` (the 90-day sheet): scroll to column `R` (`DELAY DAYS`) — every number should be **greater than `0`**.
+   - On **`ENQ NOT FOLLOW UP LAST 90 DAYS`** *(auto-renamed from legacy `50 DAYS` in output copies, with `SUMMARY` click link fixed)*: scroll to column `R` (`DELAY DAYS`) — every number should be **greater than `0`**.
    - On `ENQ NOT FOLLOWED UP TODAY`: every `DELAY DAYS` should be **`0`**.
    - Both row counts (`Last Row − 2`) must match their PivotTable Grand Totals on `SUMMARY`.
 5. **Blank PivotTables are OK only if the tab is empty:**
@@ -130,10 +136,6 @@ Always open the files inside **`DMS_Automation\Ready_To_Send\`** (not the old or
    py -m pip install openpyxl pywin32
    ```
 3. Copy `dms_automation.py` and `Run_DMS_Automation.bat` into `C:\DMS_Automation\`.
-4. Keep your permanent templates in `C:\DMS_Automation\Master_Files\`:
-   - `TEMPLATE_ACTION_PLAN.xlsx`
-   - `TEMPLATE_REMARKS.xlsx`
-   - All 7 ETC workbooks (or keep them in `..\ALL ETC\`)
-   - Both `SOURCE WISE` workbooks (or keep them in `..\`)
+4. `Master_Files\` already contains **all 11 permanent `TEMPLATE_*` files** — so you can literally copy the single `DMS_Automation\` folder straight to `C:\DMS_Automation\` at the office!
 5. Double-click **`Run_DMS_Automation.bat`**!
 

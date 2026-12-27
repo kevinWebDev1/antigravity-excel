@@ -9,7 +9,7 @@
 - **Home PC:** Windows, **Python 3.12** (invoked via `python`).
 - **Excel versions:** User runs **Excel 2021**; Boss runs **Excel 2010** and requires **formula-free values-only** files for sharing.
 - **No `pandas` dependency:** `DMS_Automation/dms_automation.py` intentionally uses **only** Python stdlib (`csv`, `datetime`, `re`, `shutil`, `pathlib`, `argparse`) + `openpyxl` + `pywin32` (`win32com.client`) so it runs identically on both machines with zero warnings or extra installs.
-- **Legacy scripts:** `step1_inspect_csvs.py` through `step4_diff_check.py` remain in `DMS_Automation/` for historical reference **only**. **Do NOT revert to them** or re-introduce their bugs.
+- **Legacy scripts:** `step1_inspect_csvs.py` through `step4_diff_check.py` were moved to `_Archive/old_scripts/` for historical reference **only**. **Do NOT revert to them** or re-introduce their bugs.
 
 ---
 
@@ -25,8 +25,15 @@ Maruti office work/
 └── DMS_Automation/
     ├── dms_automation.py             # Single unified production script
     ├── Run_DMS_Automation.bat        # Windows launcher (auto-detects py / python)
-    ├── DMS_Downloads_Today/          # Daily CSV drop folder (plus optional Total_Enq/ subfolder)
-    ├── Master_Files/                 # Permanent templates (TEMPLATE_ACTION_PLAN.xlsx, TEMPLATE_REMARKS.xlsx, etc.)
+    ├── DMS_Downloads_Today/          # Drop Open Inquiry, Action Plan & Remarks CSVs here
+    │   ├── Total_Enq/                # Daily "All Status" CSVs (Monthly Source Wise)
+    │   └── Not_Followed_90_Days/     # 90-day CSVs (named by branch; also accepted in root)
+    ├── Master_Files/                 # Self-contained: ALL 11 permanent TEMPLATE_* workbooks
+    │   ├── TEMPLATE_ACTION_PLAN.xlsx
+    │   ├── TEMPLATE_REMARKS.xlsx
+    │   ├── TEMPLATE_ETC_1_HARDOI.xlsx ... TEMPLATE_ETC_7_BILGRAM.xlsx
+    │   ├── TEMPLATE_SOURCE_WISE_LIVE.xlsx
+    │   └── TEMPLATE_SOURCE_WISE_MONTHLY.xlsx
     └── Ready_To_Send/                # All generated outputs (safe to overwrite/regenerate)
         ├── ALL ETC/                  # Repaired/updated ETC files
         └── Boss_Values_Only/         # Formula-free .xlsx exports (--values-only)
@@ -44,7 +51,7 @@ Maruti office work/
 
 | DMS Code (`Dealer Location` / `LOC_CD` / `loc_desc`) | Action Plan & Remarks Tab | Source Wise Monthly Tab | ETC Filename (exact spacing!) | In Source Wise? |
 | :--- | :--- | :--- | :--- | :---: |
-| `NANAKGANJ-SAL` | `HARDOI` *(Remarks split into TL tabs: `AVNISH`, `DEVVRAT`, `GAURAV`, `SHASHIKANT`)* | `HARDOI` | `1 HARDOI ETC DETAIL.xls` | Yes |
+| `NANAKGANJ-SAL` | `HARDOI` *(Remarks split into TL tabs: `AVNISH`, `DEVVRAT`, `GAURAV`, `SHASHIKANT`)* | `HARDOI` | `1 HARDOI ETC DETAIL.xls` *(alias: `1 org HARDOI ETC DETAIL.xls`)* | Yes |
 | `SHAHJAHANPUR ROAD-SAL` | `SHAHABAD` | `SAHABAD` | `2 SHAHABAD  ETC DETAIL.xls` *(double space)* | Yes |
 | `SANDILA-SAL` | `SANDILA` | `SANDILA` | `3 SANDILA ETC DETAIL.xls` | Yes |
 | `MADHOGANJ-SAL` | `MADHOGANJ` | `MADHOGANJ` | `4 MADHOGANJ  ETC DETAIL.xlsx` *(double space)* | Yes |
@@ -64,7 +71,7 @@ All DMS CSVs download as `SALES.HRD2_<timestamp>.csv` from Oracle Forms (`frmser
 | :--- | :--- | :--- | :--- |
 | **Action Plan** | `ACTION PLANNED` | `LOC_CD` *(has leading space in raw CSV)* | Strip headers; write to `TEMPLATE_ACTION_PLAN.xlsx` → `SRM WISE ACTION PLAN <TODAY>.xlsx` |
 | **Action Taken (Remarks)** | `enq_actionactl` | `loc_desc` | Keep duplicate `enq_num` rows (multiple follow-ups/day are valid); split `NANAKGANJ-SAL` by `tl_name` into 4 TL tabs; write to `TEMPLATE_REMARKS.xlsx` → `SRM WISE ACTION PLAN REMARK-<YESTERDAY>.xlsx` |
-| **Enquiry Not Followed Up (90 Days)** | `DELAY DAYS` | **None!** | Match location by keyword in filename (`COMMERCIAL` checked before `HARDOI`!). Split: `DELAY DAYS > 0` → `ENQ NOT FOLLOW UP LAST 50 DAYS`; `DELAY DAYS == 0` → `ENQ NOT FOLLOWED UP TODAY`. |
+| **Enquiry Not Followed Up (90 Days)** | `DELAY DAYS` | **None!** | Preferred folder: `DMS_Downloads_Today/Not_Followed_90_Days/` *(also accepted in main folder)*. Match location by keyword in filename (`COMMERCIAL` checked before `HARDOI`!). Split: `DELAY DAYS > 0` → `ENQ NOT FOLLOW UP LAST 90 DAYS`; `DELAY DAYS == 0` → `ENQ NOT FOLLOWED UP TODAY`. |
 | **Open Inquiry Analysis** | `Dealer Location` + `Enquiry No.` (76 cols) | `Dealer Location` | Filter `< today` → `ALL OPEN ENQ`; `== yesterday` → `ENQ ON TODAY`. |
 | **Total Enq (All Status)** | Identical 76 headers to Open Inquiry | `Dealer Location` | Preferred source: `DMS_Downloads_Today/Total_Enq/`. Fallback heuristic: closed statuses (`INVOICED`, `DROPPED`, `LOST`, `DELIVERED`, `CANCELLED`) or smaller file when 2 exports exist for the same location. |
 
@@ -96,6 +103,9 @@ Windows case-insensitive dedup (`list_unique_csvs`) prevents the old `glob("*.cs
 ### D. `NOASSIGN` & `HARDOI-S(COM)` in `SOURCE WISE`
 - Both `SOURCE WISE LIVE ENQUIRY.xlsx` and `SOURCE WISE THIS MONTH ENQ DEC 26.xlsx` store raw rows in an Excel **Table named `ENQ`** (`A2:BX...`), feeding ~1,770 `COUNTIFS` formulas on `ENQ REPORT SOURCE WISE & RM WIS` (referencing `ENQ!$F:$F` and `ENQ!$O:$O`) plus PivotTables (`DEC TOTAL ENQ MODEL WISE`, `DEC TOTAL ENQ SOURCE`, `DEC TOTAL ENQ`).
 - Rule confirmed against Dec 26 data: `HARDOI` tab in Monthly had `867` rows (**20 `NOASSIGN`**), and `ENQ` had `1,499` exact (`867 - 20 + 135 + 267 + 117 + 102 + 31 = 1,499`).
+- **Option A Monthly (Dec 27+):** The 6 redundant branch tabs were removed from `TEMPLATE_SOURCE_WISE_MONTHLY.xlsx` (backup saved in `_Archive/old_monthly_6tabs_backup/`). `ENQ` holds all 6 retail branches, accumulates daily directly from `Ready_To_Send/SOURCE WISE THIS MONTH ENQ <MMM YY>.xlsx` (deduped by `(Dealer Location, Enquiry No.)`), accepts any current-month date `< today`, and auto-sorts by `Dealer Location → Enquiry Date → Enquiry No.`.
+- **Fixed `ENQ!G1` (`R B ENQ`):** Changed `=COUNTIF(AH:AH,"Replacement Buyer")` (wrongly pointed at `Test Drive Date`) to `=COUNTIF(Y:Y,"Replacement Buyer")` (`Buyer Type`). Live=`263`, Monthly=`259`.
+- **ETC & Source Wise visual polish:** Row 1 banners unmerged across all data tabs (prevents Excel scrolling horizontally to the middle on hyperlink jumps), styled dark navy `#1F4E78` with white bold text, full-data `AutoFit` (`min 12 / max 40`), `freeze_panes = A3`, scroll reset to `A1`.
 - `dms_automation.py` excludes `HARDOI-S(COM)` AND removes `Team Lead Name` matching `NOASSIGN` / `NO ASSIGN` / `NOTASSIGNED` / `UNASSIGNED` (whitespace-insensitive, uppercase) from `ENQ`, resizes `ListObjects("ENQ")`, and refreshes all PivotTables.
 
 ---
