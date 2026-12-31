@@ -18,7 +18,8 @@
 | **Day 2 — Tab 3 (`03_Payroll_Commission`)** | [Day_02_Test.xlsx](file:///d:/Projects/Antigravity%20Excel/Excel_Mastery_Tests/Day_02_Logic_Lookups_And_Tables/Day_02_Test.xlsx) | **PASS** | `905 / 905` cells (**First-Attempt Pass!** `XLOOKUP -1`, `IF+AND`, `AVERAGEIF`) | 8m |
 | **Day 3 — Text, Validation, CF & 2D Lookups** | [Day_03_Test.xlsx](file:///d:/Projects/Antigravity%20Excel/Excel_Mastery_Tests/Day_03_Text_Validation_And_CF/Day_03_Test.xlsx) | **PASS** | Tab 1 `1,400/1,400`; Tab 2 `3/3` DV + `3/3` CF; Tab 3 `640/640` + `3/3` KPIs | 25m |
 | **Day 4 — PivotTables, Grouping & Dashboards** | [Day_04_Test.xlsx](file:///d:/Projects/Antigravity%20Excel/Excel_Mastery_Tests/Day_04_PivotTables_And_Dashboards/Day_04_Test.xlsx) | **PASS** *(self-verified at office)* | Completed at office (sync office copy when ready) | 25m |
-| **Day 5 — Dynamic Reporting, Modeling & Sensitivity** | [Day_05_Test.xlsx](file:///d:/Projects/Antigravity%20Excel/Excel_Mastery_Tests/Day_05_Dynamic_Arrays_And_Modeling/Day_05_Test.xlsx) | **Unlocked / Pending** | Ready for practice (`250` + `220` rows + GM decision model) | 25m |
+| **Day 5 — Dynamic Reporting, Modeling & Sensitivity** | [Day_05_Test.xlsx](file:///d:/Projects/Antigravity%20Excel/Excel_Mastery_Tests/Day_05_Dynamic_Arrays_And_Modeling/Day_05_Test.xlsx) | **In Progress** | Tab 1 **PASS** (`21/21` spill + `Q7#`/`R7#` + `U7:U10`); Tab 2 `Discount 220/220` (`H:K`, `N14:N15` fix pending); Tab 3 ELI5 guide added | 25m |
+| **Day 6 — Automated Multi-File ETL & Reshaping** | [Day_06_Test.xlsx](file:///d:/Projects/Antigravity%20Excel/Excel_Mastery_Tests/Day_06_Power_Query_ETL/Day_06_Test.xlsx) | **Unlocked / Pending** | Ready (`3` messy monthly CSVs = `300` orders + wide-to-tall targets + check sheet) | 25m |
 | **Special Mock — Maruti EDP Practical** | [Maruti_EDP_Interview_Mock.xlsx](file:///d:/Projects/Antigravity%20Excel/Excel_Mastery_Tests/EDP_Mock_Test_Maruti_Suzuki/Maruti_EDP_Interview_Mock.xlsx) | **Tabs 2 & 3 PASS** | Tab 2 **PASS (`2,000/2,000`)**; Tab 3 **PASS (`46/46`)**; Tab 1 `A:I` `2,700/2,700` (`J:K` + CF pending) | 25m |
 
 ---
@@ -45,6 +46,8 @@
 | 7 | Multiplying `%` by `*100` (`14` in `%`-formatted cell = `1400%`) | Treated Excel `%` cells like raw `0–100` numbers | Never multiply by `100`; store decimals (`0.135`) and let `%` format display `13.5%`. |
 | 8 | `SUM`/`AVERAGE`/`ROWS` didn't change under AutoFilter | Standard aggregates include hidden/filtered rows | Use `SUBTOTAL` (`3`, `9`, `1`, `4`, `5`) for filter-responsive dashboards. |
 | 9 | Freeze Panes at `I11` locked columns `A:H` too | Freeze Panes locks everything *above and left* of the selected cell | To freeze rows `1–10` only, click **`A11`**, never `I11`. |
+| 10 | Subtracted Tax & applied Discount *after* Tax (`(H5-I5)*(1-G5)`) | Wrong invoice/GST calculation sequence | **Always:** `Net = Units*Price*(1-Disc)` → `Tax = Net*Tax%` → `Total = Net + Tax`. |
+| 11 | `Overdue Total (₹)` used `COUNTIF` (`49`); `Electronics Share %` summed `Unit_Price` (`D`) | Didn't check label unit (`₹` vs Count) or sum column | Always match formula to label (`Total (₹)` = `SUMIF/SUMIFS`) and sum **total** column (`J`), not unit price (`D`). |
 
 ---
 
